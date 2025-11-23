@@ -1,0 +1,418 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Home, 
+  BookOpen, 
+  Search, 
+  User, 
+  PlayCircle, 
+  ChevronLeft, 
+  MoreVertical, 
+  Clock, 
+  Star, 
+  CheckCircle, 
+  Lock,
+  Bell,
+  Menu,
+  X,
+  GraduationCap,
+  Monitor,
+  Award
+} from 'lucide-react';
+
+// --- Mock Data & Config ---
+
+const APP_NAME = "ICT with KP Education Platform";
+
+const GRADES = [
+  '6 වසර (Grade 6)',
+  '7 වසර (Grade 7)',
+  '8 වසර (Grade 8)',
+  '9 වසර (Grade 9)',
+  '10 වසර (Grade 10)',
+  '11 වසර (Grade 11)',
+  'උසස් පෙළ (A/L)'
+];
+
+const USERS = {
+  currentUser: {
+    id: 1,
+    name: "සිසු දරුවා",
+    avatar: "https://i.pravatar.cc/150?u=student_kp",
+    role: "Student",
+    progress: { "c1": 65, "c2": 10 }
+  }
+};
+
+const COURSES = [
+  {
+    id: "c1",
+    title: "ICT - 10 ශ්‍රේණිය (Introduction)",
+    instructor: "KP Sir",
+    thumbnail: "https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=800&q=80",
+    category: "10 වසර",
+    rating: 4.9,
+    lessons: [
+      { id: "l1", title: "පරිගණක හඳුන්වාදීම", duration: "15:00", type: "video", isCompleted: true },
+      { id: "l2", title: "දත්ත හා තොරතුරු", duration: "20:30", type: "video", isCompleted: true },
+      { id: "l3", title: "ද්වීමය සංඛ්‍යා", duration: "25:00", type: "video", isCompleted: false },
+    ]
+  },
+  {
+    id: "c2",
+    title: "ICT - 11 ශ්‍රේණිය (Programming)",
+    instructor: "KP Sir",
+    thumbnail: "https://images.unsplash.com/photo-1587620962725-abab7fe55159?auto=format&fit=crop&w=800&q=80",
+    category: "11 වසර",
+    rating: 4.8,
+    lessons: [
+      { id: "l1", title: "Pascal හැඳින්වීම", duration: "10:00", type: "video", isCompleted: true },
+    ]
+  },
+  {
+    id: "c4",
+    title: "A/L ICT - Python Masterclass",
+    instructor: "KP Sir",
+    thumbnail: "https://images.unsplash.com/photo-1526379095098-d400fd0bf935?auto=format&fit=crop&w=800&q=80",
+    category: "උසස් පෙළ",
+    rating: 4.7,
+    lessons: []
+  }
+];
+
+// --- Firework Component ---
+// This component creates a burst of colors when a grade is selected
+const FireworkEffect = ({ active }) => {
+  if (!active) return null;
+  
+  const particles = Array.from({ length: 40 }).map((_, i) => {
+    const angle = Math.random() * 360;
+    const velocity = 15 + Math.random() * 15;
+    const color = ['#F472B6', '#A78BFA', '#60A5FA', '#34D399', '#FBBF24'][Math.floor(Math.random() * 5)];
+    
+    return (
+      <div
+        key={i}
+        className="absolute top-1/2 left-1/2 w-2 h-2 rounded-full"
+        style={{
+          backgroundColor: color,
+          animation: firework 1s ease-out forwards,
+          transform: rotate(${angle}deg) translate(0px),
+          '--tx': ${Math.cos(angle * Math.PI / 180) * velocity * 10}px,
+          '--ty': ${Math.sin(angle * Math.PI / 180) * velocity * 10}px,
+        }}
+      />
+    );
+  });
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-[100] flex items-center justify-center">
+      {particles}
+      <style>{`
+        @keyframes firework {
+          0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+          100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0); opacity: 0; }
+        }
+      `}</style>
+    </div>
+  );
+};
+
+// --- Sub-Components ---
+
+const Sidebar = ({ isOpen, onClose, onSelectGrade, selectedGrade }) => (
+  <>
+    <div className={fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}} onClick={onClose} />
+    <div className={fixed top-0 left-0 bottom-0 w-72 bg-white z-[70] shadow-2xl transform transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}}>
+      <div className="h-full flex flex-col">
+        {/* Sidebar Header */}
+        <div className="p-6 bg-gradient-to-br from-indigo-600 to-purple-700 text-white relative overflow-hidden">
+           <div className="absolute -right-4 -top-4 bg-white/10 w-24 h-24 rounded-full blur-xl"></div>
+           <div className="relative z-10">
+             <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mb-3 border border-white/30">
+                <Monitor size={24} className="text-white" />
+             </div>
+             <h2 className="text-lg font-bold leading-tight">ICT with KP</h2>
+             <p className="text-[10px] opacity-80 uppercase tracking-widest mt-1">Education Platform</p>
+           </div>
+           <button onClick={onClose} className="absolute top-4 right-4 text-white/70 hover:text-white"><X size={20} /></button>
+        </div>
+
+        {/* Grade List */}
+        <div className="flex-1 overflow-y-auto py-4 px-3">
+          <p className="px-4 py-2 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">පන්ති තෝරන්න</p>
+          <div className="space-y-1">
+            {GRADES.map((grade) => (
+              <button
+                key={grade}
+                onClick={() => onSelectGrade(grade)}
+                className={w-full flex items-center px-4 py-3 rounded-xl transition-all duration-200 group ${selectedGrade === grade ? 'bg-purple-100 text-purple-700 shadow-sm' : 'text-gray-600 hover:bg-gray-50'}}
+              >
+                <div className={w-8 h-8 rounded-lg flex items-center justify-center mr-3 transition-colors ${selectedGrade === grade ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-400 group-hover:text-purple-500'}}>
+                  <GraduationCap size={16} />
+                </div>
+                <span className="font-semibold text-sm">{grade}</span>
+                {selectedGrade === grade && <CheckCircle size={16} className="ml-auto text-purple-600" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </>
+);
+
+const BottomNav = ({ activeTab, setActiveTab }) => (
+  <div className="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-gray-200 pb-safe pt-1 px-6 flex justify-between items-center z-50 h-20 shadow-lg">
+    {[
+      { id: 'home', icon: Home, label: 'මුල් පිටුව' },
+      { id: 'explore', icon: Search, label: 'සොයන්න' },
+      { id: 'mylearning', icon: BookOpen, label: 'පාඩම්' },
+      { id: 'profile', icon: User, label: 'ගිණුම' }
+    ].map((item) => (
+      <button 
+        key={item.id} 
+        onClick={() => setActiveTab(item.id)} 
+        className={flex flex-col items-center justify-center w-16 h-14 rounded-2xl transition-all duration-200 ${activeTab === item.id ? 'text-purple-600 bg-purple-50' : 'text-gray-400 hover:text-gray-600'}}
+      >
+        <item.icon size={24} strokeWidth={activeTab === item.id ? 2.5 : 2} />
+        <span className="text-[10px] mt-1 font-bold">{item.label}</span>
+      </button>
+    ))}
+  </div>
+);
+
+const CourseCard = ({ course, onClick, variant = 'card' }) => {
+  if (variant === 'list') {
+    return (
+      <div onClick={() => onClick(course)} className="flex bg-white rounded-2xl p-3 mb-3 shadow-sm border border-gray-100 active:scale-[0.98] transition-all cursor-pointer">
+        <img src={course.thumbnail} className="w-20 h-20 rounded-xl object-cover bg-gray-100" alt="" />
+        <div className="ml-3 flex-1 flex flex-col justify-center">
+          <span className="text-[10px] font-bold text-purple-600 bg-purple-50 w-fit px-2 py-0.5 rounded-full mb-1">{course.category}</span>
+          <h3 className="font-bold text-gray-800 text-sm line-clamp-2">{course.title}</h3>
+          <div className="flex items-center mt-1 text-xs text-gray-500"><Star size={12} className="text-yellow-400 mr-1 fill-yellow-400" /> {course.rating}</div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div onClick={() => onClick(course)} className="flex-shrink-0 w-64 mr-4 bg-white rounded-2xl overflow-hidden shadow-md border border-gray-100 active:scale-95 transition-transform cursor-pointer relative group">
+      <div className="h-36 relative overflow-hidden">
+        <img src={course.thumbnail} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        <span className="absolute bottom-2 left-2 text-[10px] font-bold text-white bg-purple-600 px-2 py-0.5 rounded-md shadow-sm">{course.category}</span>
+      </div>
+      <div className="p-3">
+        <h3 className="text-gray-900 font-bold text-sm truncate">{course.title}</h3>
+        <p className="text-gray-500 text-xs mt-1">{course.instructor}</p>
+      </div>
+    </div>
+  );
+};
+
+// --- Main App ---
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('home');
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [isSidebarOpen, setSidebarOpen] = useState(false);
+  const [fireworksActive, setFireworksActive] = useState(false);
+  const [selectedGrade, setSelectedGrade] = useState('ශ්‍රේණිය තෝරන්න');
+  
+  // Firework trigger handler
+  const handleGradeSelect = (grade) => {
+    setSelectedGrade(grade);
+    setSidebarOpen(false);
+    setFireworksActive(true);
+    // Reset firework after animation completes
+    setTimeout(() => setFireworksActive(false), 2000);
+  };
+
+  return (
+    <div className="bg-gray-50 min-h-screen font-sans text-gray-800 pb-24 select-none overflow-hidden">
+      
+      <FireworkEffect active={fireworksActive} />
+      
+      <Sidebar 
+        isOpen={isSidebarOpen} 
+        onClose={() => setSidebarOpen(false)} 
+        onSelectGrade={handleGradeSelect}
+        selectedGrade={selectedGrade}
+      />
+
+      {/* Main Header (Sticky) */}
+      {!selectedCourse && (
+        <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-purple-700 text-white rounded-b-[2.5rem] shadow-lg sticky top-0 z-20">
+          <div className="px-6 pt-6 pb-6">
+            <div className="flex justify-between items-center mb-6">
+               <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 hover:bg-white/10 rounded-full transition-colors">
+                  <Menu size={26} className="text-white" />
+               </button>
+               <div className="relative bg-white/10 p-2 rounded-full">
+                  <Bell size={20} className="text-white" />
+                  <span className="absolute top-1 right-2 w-2 h-2 bg-red-500 rounded-full border border-purple-600"></span>
+               </div>
+            </div>
+            
+            <div className="flex items-center">
+               <div className="relative">
+                 <img src={USERS.currentUser.avatar} alt="Profile" className="w-14 h-14 rounded-full border-2 border-white/50 shadow-md" />
+                 <div className="absolute -bottom-1 -right-1 bg-green-500 w-4 h-4 rounded-full border-2 border-white"></div>
+               </div>
+               <div className="ml-4">
+                   <p className="text-xs text-purple-200 font-medium uppercase tracking-wide">ආයුබෝවන්,</p>
+                   <h1 className="text-xl font-bold text-white">{USERS.currentUser.name}</h1>
+               </div>
+            </div>
+
+            {/* Selected Grade Display */}
+            <div 
+              onClick={() => setSidebarOpen(true)}
+              className="mt-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-3 flex items-center justify-between active:scale-[0.98] transition-transform cursor-pointer"
+            >
+               <div className="flex items-center">
+                  <div className="bg-white/20 p-1.5 rounded-lg mr-3">
+                    <Award size={18} className="text-yellow-300" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-purple-200 uppercase">වත්මන් පන්තිය</p>
+                    <p className="text-sm font-bold text-white">{selectedGrade}</p>
+                  </div>
+               </div>
+               <ChevronLeft className="rotate-180 text-white/60" size={18} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Body Content */}
+      <div className="px-6 pt-4">
+        
+        {activeTab === 'home' && (
+          <div className="animate-fade-in">
+             {/* Search */}
+             <div className="relative mb-6 shadow-sm">
+                <input 
+                  type="text" 
+                  placeholder="පාඩම් සොයන්න..." 
+                  className="w-full bg-white text-sm py-3.5 pl-12 pr-4 rounded-2xl border-none ring-1 ring-gray-100 focus:ring-2 focus:ring-purple-500 transition-all placeholder-gray-400"
+                />
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+             </div>
+
+             {/* Section 1: My Courses */}
+             <div className="flex justify-between items-center mb-3">
+                <h2 className="font-bold text-lg text-gray-800">මගේ පාඩම්</h2>
+                <span className="text-xs font-bold text-purple-600">සියල්ල</span>
+             </div>
+             
+             {/* Progress Card */}
+             <div 
+               onClick={() => setSelectedCourse(COURSES[0])}
+               className="bg-white p-4 rounded-2xl shadow-md border border-purple-50 mb-8 relative overflow-hidden active:scale-[0.99] transition-transform"
+             >
+                <div className="absolute right-0 top-0 w-32 h-32 bg-purple-50 rounded-full -mr-10 -mt-10 opacity-50 pointer-events-none" />
+                <div className="flex items-center mb-3 relative z-10">
+                  <img src={COURSES[0].thumbnail} className="w-12 h-12 rounded-lg object-cover" alt="" />
+                  <div className="ml-3">
+                    <h3 className="font-bold text-sm text-gray-900">{COURSES[0].title}</h3>
+                    <p className="text-xs text-gray-500">2 videos remaining</p>
+                  </div>
+                </div>
+                <div className="w-full bg-gray-100 rounded-full h-2 mb-2 overflow-hidden">
+                   <div className="bg-gradient-to-r from-purple-500 to-indigo-500 h-full rounded-full" style={{width: '65%'}}></div>
+                </div>
+                <div className="flex justify-between text-xs font-bold">
+                   <span className="text-gray-500">65% Complete</span>
+                   <span className="text-purple-600">Resume</span>
+                </div>
+             </div>
+
+             {/* Section 2: Popular */}
+             <div className="flex justify-between items-center mb-3">
+                <h2 className="font-bold text-lg text-gray-800">ජනප්‍රිය පාඨමාලා</h2>
+             </div>
+             <div className="flex overflow-x-auto pb-4 -mx-6 px-6 scrollbar-hide">
+                {COURSES.map(c => <CourseCard key={c.id} course={c} onClick={setSelectedCourse} />)}
+             </div>
+          </div>
+        )}
+
+        {activeTab === 'explore' && (
+          <div className="animate-fade-in pt-2">
+             <div className="flex flex-wrap gap-2 mb-6">
+               {['සියල්ල', '10 වසර', '11 වසර', 'Graphic Design', 'Python'].map((tag, i) => (
+                 <span key={tag} className={px-4 py-2 rounded-full text-xs font-bold ${i===0 ? 'bg-purple-600 text-white' : 'bg-white text-gray-600 border border-gray-200'}}>{tag}</span>
+               ))}
+             </div>
+             {COURSES.map(c => <CourseCard key={c.id} course={c} onClick={setSelectedCourse} variant="list" />)}
+          </div>
+        )}
+
+        {activeTab === 'profile' && (
+          <div className="flex flex-col items-center pt-8 animate-fade-in">
+             <div className="w-24 h-24 rounded-full border-4 border-purple-100 overflow-hidden mb-4">
+               <img src={USERS.currentUser.avatar} alt="" className="w-full h-full object-cover" />
+             </div>
+             <h2 className="text-xl font-bold">{USERS.currentUser.name}</h2>
+             <p className="text-sm text-gray-500 mb-6">Student ID: KP-2024-001</p>
+             
+             <div className="w-full space-y-3">
+               {['Profile Settings', 'Notifications', 'Certificates', 'Log Out'].map((item, i) => (
+                 <button key={item} className={w-full p-4 bg-white rounded-xl flex justify-between items-center shadow-sm border border-gray-50 ${i===3 ? 'text-red-500' : 'text-gray-700'}}>
+                    <span className="font-semibold text-sm">{item}</span>
+                    <ChevronLeft size={16} className="rotate-180 text-gray-300" />
+                 </button>
+               ))}
+             </div>
+          </div>
+        )}
+
+      </div>
+      
+      <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+
+      {/* Course Detail Modal Overlay */}
+      {selectedCourse && (
+        <div className="fixed inset-0 bg-white z-[80] flex flex-col animate-fade-in overflow-y-auto">
+           <div className="sticky top-0 z-10 bg-white px-4 py-3 flex items-center shadow-sm">
+              <button onClick={() => setSelectedCourse(null)} className="p-2 rounded-full hover:bg-gray-100"><ChevronLeft className="text-gray-800" /></button>
+              <h3 className="ml-2 font-bold text-gray-900 truncate flex-1">{selectedCourse.title}</h3>
+           </div>
+           <div className="w-full aspect-video bg-gray-900 relative flex items-center justify-center group cursor-pointer">
+              <img src={selectedCourse.thumbnail} className="w-full h-full object-cover opacity-40" alt="" />
+              <PlayCircle size={50} className="text-white absolute z-10" />
+              <span className="absolute bottom-2 right-2 text-xs bg-black/50 text-white px-2 py-1 rounded">Preview</span>
+           </div>
+           <div className="p-5 pb-24">
+              <div className="flex justify-between items-start mb-4">
+                 <div>
+                   <span className="text-purple-600 text-xs font-bold bg-purple-50 px-2 py-1 rounded">{selectedCourse.category}</span>
+                   <h1 className="text-xl font-bold text-gray-900 mt-2">{selectedCourse.title}</h1>
+                 </div>
+                 <div className="flex items-center bg-yellow-50 px-2 py-1 rounded-lg">
+                    <Star size={14} className="text-yellow-500 fill-yellow-500 mr-1" />
+                    <span className="text-xs font-bold text-yellow-700">{selectedCourse.rating}</span>
+                 </div>
+              </div>
+              <h3 className="font-bold text-gray-800 mb-3">Lessons ({selectedCourse.lessons.length})</h3>
+              <div className="space-y-3">
+                 {selectedCourse.lessons.length > 0 ? selectedCourse.lessons.map((l, i) => (
+                    <div key={l.id} className="flex items-center p-3 bg-gray-50 rounded-xl border border-gray-100">
+                       <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-xs font-bold text-gray-500 border border-gray-200 mr-3">{i+1}</div>
+                       <div className="flex-1">
+                          <h4 className="text-sm font-bold text-gray-800">{l.title}</h4>
+                          <span className="text-xs text-gray-500">{l.duration}</span>
+                       </div>
+                       {l.isCompleted ? <CheckCircle size={18} className="text-green-500" /> : <Lock size={16} className="text-gray-400" />}
+                    </div>
+                 )) : <p className="text-sm text-gray-400 italic">No lessons loaded.</p>}
+              </div>
+           </div>
+           <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-100">
+              <button className="w-full bg-purple-600 text-white font-bold py-3 rounded-xl shadow-lg shadow-purple-200">Start Learning</button>
+           </div>
+        </div>
+      )}
+    </div>
+  );
+}
